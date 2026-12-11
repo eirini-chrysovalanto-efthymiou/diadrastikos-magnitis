@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="el">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Διαδραστικός μαγνήτης | Εργαστήριο πυξίδας</title><meta name="description" content="Δοκίμασε την πυξίδα γύρω από έναν μαγνήτη και δες πώς το ρεύμα δημιουργεί πεδίο γύρω από ένα πηνίο.">
+<style>
+:root { color-scheme:light; --ink:#142d37; --muted:#4b6870; --accent:#007d6c; --line:#d5e5e1; --gold:#ffe18a; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:#f2f6f3; font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif; }
+main { width:min(1440px,calc(100% - 64px)); margin:0 auto; padding:24px 0 18px; }
+header { display:flex; align-items:end; justify-content:space-between; gap:30px; margin-bottom:22px; }
+header h1 { margin:2px 0; font-size:clamp(34px,3.8vw,52px); letter-spacing:-.04em; line-height:1.04; }
+header p { margin:8px 0 0; color:var(--muted); font-size:18px; }
+.header-label { font-size:13px; font-weight:750; letter-spacing:.12em; color:var(--accent); text-transform:uppercase; }
+.header-badge { border:1px solid #bfd9d0; border-radius:99px; padding:7px 14px; white-space:nowrap; color:#39625c; font-size:14px; }
+.view-tabs { display:flex; gap:8px; margin:0 0 16px; }
+.view-tabs button { background:#e4efea; border:1px solid #c5dcd5; }
+.view-tabs button[aria-pressed=true] { background:#005f53; border-color:#005f53; color:white; box-shadow:none; }
+[hidden] { display:none !important; }
+.circuit-status { display:inline-block; padding:6px 12px; color:#8d3c31; background:#fff0e8; border-radius:8px; font-size:15px; font-weight:700; }
+.circuit-status.active { color:#006451; background:#dcf4e9; }
+.layout { display:grid; grid-template-columns:minmax(0,2.1fr) minmax(320px,.9fr); gap:18px; align-items:stretch; }
+.canvas-card { background:#102d38; border-radius:18px; padding:17px 18px 12px; box-shadow:0 12px 30px #213c3318; min-width:0; }
+.canvas-title { display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:0 5px 8px; color:#e7f8f3; font-weight:700; font-size:16px; }
+.canvas-title span:last-child { color:#b9d7d1; font-weight:400; font-size:14px; }
+canvas { display:block; width:100%; height:auto; touch-action:none; cursor:grab; border-radius:12px; }
+canvas:active { cursor:grabbing; }
+canvas:focus-visible,button:focus-visible { outline:3px solid #dc8d40; outline-offset:3px; }
+.legend { display:flex; gap:20px; flex-wrap:wrap; padding:9px 5px 0; font-size:13px; color:#c0ded8; }
+.legend strong { color:#ffe18a; }
+aside { background:#fff; border:1px solid var(--line); border-radius:18px; padding:22px 24px; box-shadow:0 12px 30px #213c3310; }
+h2 { font-size:18px; margin:0 0 5px; line-height:1.2; } p { margin:0 0 9px; }
+.section + .section { margin-top:17px; padding-top:16px; border-top:1px solid #e6eeeb; }
+.step { font-size:12px; font-weight:750; letter-spacing:.10em; color:#008572; text-transform:uppercase; margin-bottom:6px; }
+button { min-height:42px; border:1px solid #c5dcd5; background:#fff; color:#163b3e; border-radius:10px; padding:8px 13px; font:inherit; font-weight:650; cursor:pointer; }
+button:hover { background:#edf7f3; border-color:#79b9aa; } button[aria-pressed=true] { background:#d5f3e7; color:#00584f; border-color:#008b78; box-shadow:inset 0 0 0 1px #008b78; }
+button.primary { background:#007b6c; color:white; border-color:#007b6c; }
+button.primary:hover { background:#00695d; }
+.choices,.tools { display:flex; gap:7px; flex-wrap:wrap; margin-top:8px; }
+.choices button { flex:1; }
+.help { color:#526d70; font-size:14px; }
+#feedback { background:#e9f6f1; color:#075449; border-radius:10px; padding:10px 12px; margin-top:12px; min-height:44px; font-size:15px; }
+.metric { display:flex; align-items:baseline; justify-content:space-between; gap:12px; border-top:1px solid #e6eeeb; margin-top:15px; padding-top:13px; }
+.metric p { color:#526d70; font-size:13px; margin:0; } output { color:#006d5d; font-weight:750; font-size:19px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+footer { margin-top:13px; color:#57716c; font-size:13px; }
+@media(max-width:900px) { main { width:calc(100% - 28px); padding:16px 0; } header { display:block; } .header-badge { display:inline-block; margin-top:14px; } .layout { grid-template-columns:1fr; } aside { padding:18px; } }
+
+body { background:radial-gradient(ellipse at 18% 0%, #dcefe6 0%, transparent 58%), #f5f8f6; }
+header h1 { color:#102f36; }
+.canvas-card { box-shadow:0 12px 30px #102d382a; }
+@media(max-width:530px) { .view-tabs { display:grid; grid-template-columns:1fr 1fr; } .view-tabs button { font-size:14px; } .canvas-card { padding:12px; } .canvas-title { align-items:flex-start; flex-direction:column; gap:2px; } aside { padding:16px; } }
+</style></head>
+<body><main>
+<header><div><div class="header-label">Διαδραστική φυσική · Μαγνητικό πεδίο</div><h1>Πού δείχνει η πυξίδα;</h1><p>Σύρε τη χρυσή πυξίδα γύρω από τον μαγνήτη και ακολούθησε τη γραμμή.</p></div><div class="header-badge">Σχηματική προσομοίωση</div></header>
+<nav class="view-tabs" aria-label="Διάλεξε πείραμα">
+<button type="button" id="magnet-tab" aria-pressed="true">Ραβδόμορφος μαγνήτης</button>
+<button type="button" id="circuit-tab" aria-pressed="false">Μπαταρία και πηνίο</button>
+</nav>
+<div class="layout" id="magnet-experiment">
+<div class="canvas-card"><div class="canvas-title"><span>Μαγνητικό πεδίο · κάτοψη</span><span>Σύρε την πυξίδα με το ποντίκι</span></div><canvas id="field" width="1000" height="580" tabindex="0" aria-label="Διάγραμμα μαγνητικού πεδίου. Σύρε την πυξίδα με το ποντίκι ή μετακίνησέ τη με τα βέλη του πληκτρολογίου."></canvas><div class="legend"><span><strong>Χρυσή γραμμή</strong> · περνά από την πυξίδα</span><span>Μύτη βέλους · φορά πεδίου</span></div></div>
+<aside>
+<div class="section"><div class="step">Παρατήρηση</div><h2>Ακολούθησε το πεδίο</h2><p class="help">Σύρε την πυξίδα με το ποντίκι. Δείξε με το χέρι προς τα πού κοιτάζει η μύτη της στα Α και Β.</p></div>
+<div class="section"><div class="step">Διερεύνηση</div><h2>Δες τι αλλάζει</h2><p class="help">Δοκίμασε μεγαλύτερη απόσταση και άλλαξε τους πόλους.</p>
+<div class="tools"><button type="button" id="far">Πιο μακριά · Α′</button><button id="flip" type="button">Αντιστροφή πόλων</button><button id="lines" type="button" aria-pressed="true">Γραμμές πεδίου</button><button id="reset" type="button">Επαναφορά</button></div>
+<div class="metric"><p>Σχετική ένταση στο σημείο</p><output id="reading"></output></div><p id="feedback" aria-live="polite">Σύρε την πυξίδα σε ένα σημείο.</p></div>
+</aside></div>
+<div class="layout" id="circuit-experiment" hidden>
+<div class="canvas-card"><div class="canvas-title"><span>Μπαταρία και πηνίο</span><span>Πάτησε τον διακόπτη</span></div>
+<canvas id="circuit" width="1000" height="580" aria-label="Σχηματικό ηλεκτρικό κύκλωμα με μπαταρία, πηνίο και διακόπτη"></canvas>
+<div class="legend"><span>Πορτοκαλί βέλη · φορά συμβατικού ρεύματος</span><span><strong>Γαλάζιες γραμμές</strong> · μαγνητικό πεδίο</span></div></div>
+<aside><div class="section"><div class="step">Ένα ηλεκτρικό κύκλωμα</div><h2>Τι δημιουργεί το ρεύμα;</h2>
+<p class="help">Το πηνίο είναι ένα σύρμα τυλιγμένο σε σπείρες. Η μπαταρία δίνει ενέργεια στο κύκλωμα.</p>
+<div class="choices"><button type="button" id="circuit-switch" class="primary" aria-pressed="false">Κλείσε τον διακόπτη</button></div></div>
+<div class="section"><div class="step">Παρατήρηση</div><span class="circuit-status" id="circuit-status" aria-live="polite">Διακόπτης ανοιχτός · δεν περνά ρεύμα</span>
+<p id="circuit-explanation" style="margin-top:14px">Τι περιμένεις να συμβεί γύρω από το πηνίο όταν κλείσει το κύκλωμα;</p></div>
+<div class="section"><p class="help">Η εικόνα είναι σχηματική. Οι γραμμές δείχνουν ένα ενδεικτικό μοτίβο πεδίου γύρω από το πηνίο.</p></div></aside></div>
+<footer>Μοντέλο ιδανικού διπόλου σε κάτοψη · Οι τιμές είναι ενδεικτικές, σε αυθαίρετες μονάδες · Το γήινο πεδίο παραλείπεται.</footer>
+</main><script>
+'use strict';
+const canvas=document.querySelector('#field'), c=canvas.getContext('2d');
+const circuit=document.querySelector('#circuit'), ctx=circuit.getContext('2d');
+let circuitOn=false;
+function drawCircuit(){
+ ctx.clearRect(0,0,1000,580);
+ const bg=ctx.createLinearGradient(0,0,1000,580);bg.addColorStop(0,'#133b48');bg.addColorStop(1,'#0b2631');ctx.fillStyle=bg;ctx.fillRect(0,0,1000,580);
+ if(circuitOn){
+  ctx.strokeStyle='#7ed6c7';ctx.lineWidth=2.8;
+  for(const a of [1,1.35,1.75,2.4,3.3]){
+   for(const sign of [-1,1]){
+    ctx.beginPath();
+    for(let i=0;i<=200;i++){
+     const t=Math.PI*i/200,r=a*Math.sin(t)**2;
+     const x=525+160*r*Math.cos(t),y=259+sign*115*r*Math.sin(t);
+     if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+   }
+  }
+  ctx.strokeStyle='#b0efe0';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(405,259);ctx.lineTo(650,259);ctx.stroke();
+  ctx.fillStyle='#b0efe0';ctx.beginPath();ctx.moveTo(653,259);ctx.lineTo(632,248);ctx.lineTo(632,270);ctx.fill();
+  ctx.font='bold 22px system-ui';ctx.fillText('ΠΕΔΙΟ',480,153);
+ }
+ // The wire stays connected to the pictorial winding; the lower gap is the switch.
+ ctx.strokeStyle='#f9c798';ctx.lineWidth=7;ctx.lineJoin='round';ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(190,348);ctx.lineTo(190,259);ctx.lineTo(354,259);
+ for(let i=0;i<8;i++){
+  const x=354+i*43;
+  ctx.bezierCurveTo(x+10,201,x+33,201,x+43,259);
+  ctx.bezierCurveTo(x+33,317,x+10,317,x+43,259);
+ }
+ ctx.lineTo(810,259);ctx.lineTo(810,430);ctx.lineTo(610,430);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(190,383);ctx.lineTo(190,430);ctx.lineTo(500,430);ctx.stroke();
+ // Cell symbol and its clearly identified positive terminal.
+ ctx.strokeStyle='#ffffff';ctx.lineWidth=6;
+ ctx.beginPath();ctx.moveTo(158,348);ctx.lineTo(222,348);ctx.moveTo(171,383);ctx.lineTo(209,383);ctx.stroke();
+ ctx.fillStyle='#ffffff';ctx.font='bold 25px system-ui';ctx.fillText('+',226,346);ctx.fillText('−',226,391);
+ ctx.font='bold 25px system-ui';ctx.fillText('ΜΠΑΤΑΡΙΑ',92,493);ctx.fillText('ΠΗΝΙΟ',478,342);
+ ctx.fillStyle='#ffe18a';ctx.beginPath();ctx.arc(500,430,8,0,Math.PI*2);ctx.arc(610,430,8,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#ffe18a';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(500,430);ctx.lineTo(circuitOn?610:590,circuitOn?430:396);ctx.stroke();
+ if(circuitOn){
+  ctx.fillStyle='#ffae73';ctx.beginPath();ctx.moveTo(304,259);ctx.lineTo(282,248);ctx.lineTo(282,270);ctx.fill();
+  ctx.font='bold 21px system-ui';ctx.fillText('ΡΕΥΜΑ',235,225);
+ }
+}
+const magnetTab=document.querySelector('#magnet-tab'),circuitTab=document.querySelector('#circuit-tab');
+function setExperiment(showCircuit){
+ document.querySelector('#magnet-experiment').hidden=showCircuit;
+ document.querySelector('#circuit-experiment').hidden=!showCircuit;
+ magnetTab.setAttribute('aria-pressed',String(!showCircuit));
+ circuitTab.setAttribute('aria-pressed',String(showCircuit));
+ if(showCircuit)drawCircuit();
+}
+magnetTab.addEventListener('click',()=>setExperiment(false));
+circuitTab.addEventListener('click',()=>setExperiment(true));
+document.querySelector('#circuit-switch').addEventListener('click',e=>{
+ circuitOn=!circuitOn;e.currentTarget.setAttribute('aria-pressed',String(circuitOn));
+ e.currentTarget.textContent=circuitOn?'Άνοιξε τον διακόπτη':'Κλείσε τον διακόπτη';
+ const status=document.querySelector('#circuit-status');status.classList.toggle('active',circuitOn);
+ status.textContent=circuitOn?'Διακόπτης κλειστός · περνά ρεύμα':'Διακόπτης ανοιχτός · δεν περνά ρεύμα';
+ document.querySelector('#circuit-explanation').textContent=circuitOn?'Το ρεύμα περνά μέσα από τις σπείρες και δημιουργεί μαγνητικό πεδίο γύρω από το πηνίο.':'Τι περιμένεις να συμβεί γύρω από το πηνίο όταν κλείσει το κύκλωμα;';
+ drawCircuit();
+});
+const reading=document.querySelector('#reading'), feedback=document.querySelector('#feedback');
+const C={x:500,y:290}, unit=91;
+const targets=[{x:2.4,y:0,label:'Α'}, {x:4.15,y:0,label:'Α′'}, {x:0,y:-1.55,label:'Β'}];
+const initial={x:2.65,y:-1.08};
+let pos={...initial}, polarity=1, showLines=true, dragging=false;
+const seen=new Set();
+const px=(x,y)=>[C.x+x*unit,C.y-y*unit];
+function field(x,y){
+  const r=Math.hypot(x,y);
+  const a=polarity*(3*x*x/(r*r)-1), b=polarity*3*x*y/(r*r);
+  return {a,b,magnitude:Math.hypot(a,b)*(2.4/r)**3/2};
+}
+function path(coords,color,width){
+  c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(...coords[0]);
+  for(const p of coords.slice(1))c.lineTo(...p);c.stroke();
+}
+function arrow(x,y,angle,length,color){
+ const end=[x+length*Math.cos(angle),y-length*Math.sin(angle)];
+ path([[x,y],end],color,3.8);
+ c.fillStyle=color;c.beginPath();c.moveTo(...end);
+ for(const d of [-.50,.50])c.lineTo(end[0]-13*Math.cos(angle+d),end[1]+13*Math.sin(angle+d));
+ c.closePath();c.fill();
+}
+function trace(start, direction){
+ let x=start.x,y=start.y;
+ const result=[px(x,y)];
+ // Trace a normalized dipole field through the selected point in both directions.
+ for(let i=0;i<1200;i++){
+   const velocity=(a,b)=>{
+     const f=field(a,b), n=Math.hypot(f.a,f.b);
+     return [direction*f.a/n,direction*f.b/n];
+   };
+   const [u,v]=velocity(x,y), step=.035;
+   const [u2,v2]=velocity(x+step*u/2,y+step*v/2);
+   x+=step*u2;y+=step*v2;
+   if(!Number.isFinite(x+y)||Math.abs(x)>5.5||Math.abs(y)>3.2||
+     (Math.abs(x)<1.20&&Math.abs(y)<.30)) break;
+   result.push(px(x,y));
+ }
+ return result;
+}
+function draw(){
+ const surface=c.createLinearGradient(0,0,1000,580);surface.addColorStop(0,'#133b48');surface.addColorStop(1,'#0b2631');c.fillStyle=surface;c.fillRect(0,0,1000,580);
+ c.fillStyle='#28505c';
+ for(let x=28;x<1000;x+=36)for(let y=24;y<580;y+=36){c.beginPath();c.arc(x,y,1.12,0,7);c.fill();}
+ if(showLines){
+  for(const r of [.88,1.13,1.45,1.85,2.4,3.2,4.4,6.6,10.6,17])
+   for(const side of [-1,1]){
+    const points=[];
+    for(let i=0;i<=300;i++){
+      const t=i*Math.PI/300; const q=r*Math.sin(t)**2;
+      points.push(px(q*Math.cos(t),side*q*Math.sin(t)));
+    }
+    path(points,r>4.5?'#467f7d':'#77bdb0',2.2);
+   }
+  path([px(-5.1,0),px(5.1,0)],'#75a9a4',2);
+ }
+ c.save(); c.shadowColor='#0009'; c.shadowBlur=15; c.shadowOffsetY=5;
+ c.fillStyle=polarity===1?'#477fa4':'#c95f59';c.fillRect(392,263,108,54);
+ c.fillStyle=polarity===1?'#c95f59':'#477fa4';c.fillRect(500,263,108,54);
+ c.restore();
+ c.strokeStyle='#ffffff88';c.lineWidth=2;c.strokeRect(392,263,216,54);
+ c.fillStyle='#fff';c.font='bold 30px system-ui';c.textAlign='center';c.textBaseline='middle';
+ c.fillText(polarity===1?'S':'N',446,290);c.fillText(polarity===1?'N':'S',554,290);
+ for(const target of targets){
+  const [x,y]=px(target.x,target.y);
+  c.beginPath();c.arc(x,y,11,0,7);c.fillStyle='#a6ead7';c.fill();
+  c.fillStyle='#edf8f7';c.font='bold 35px system-ui';c.fillText(target.label,x,y-38);
+ }
+ const backwards=trace(pos,-1).reverse(), forwards=trace(pos,1);
+ const highlighted=backwards.concat(forwards.slice(1));
+ if(highlighted.length>1){
+   path(highlighted,'#4e4c29',11);path(highlighted,'#ffe18a',5);
+   for(let j=40;j<highlighted.length-20;j+=105){
+     const a=highlighted[j],b=highlighted[j+3];
+     const ang=Math.atan2(a[1]-b[1],b[0]-a[0]);
+     arrow(a[0],a[1],ang,17,'#ffe18a');
+   }
+ }
+ const [x,y]=px(pos.x,pos.y);const f=field(pos.x,pos.y);const angle=Math.atan2(f.b,f.a);
+ c.fillStyle='#0b2735';c.strokeStyle='#ffe18a';c.lineWidth=2.3;c.beginPath();c.arc(x,y,38,0,7);c.fill();c.stroke();
+ arrow(x-12*Math.cos(angle),y+12*Math.sin(angle),angle,45,'#ffe18a');
+ reading.value=(100*f.magnitude).toLocaleString('el-GR',{maximumFractionDigits:0})+' μονάδες';
+ const active=targets.find(t=>Math.hypot(t.x-pos.x,t.y-pos.y)<.26);
+ if(active && !seen.has(active.label)){
+  seen.add(active.label);
+  if(active.label==='Α′') {
+   feedback.textContent='Στο Α′ υπάρχει πεδίο. Σύγκρινε την ένδειξη με εκείνη στο Α.';
+  } else {
+   const isRight=active.label==='Α' ? polarity===1 : polarity!==1;
+   feedback.textContent='Στο '+active.label+', η βελόνα δείχνει '+(isRight?'δεξιά.':'αριστερά.');
+  }
+ }
+
+}
+function relocate(x,y){
+ x=Math.min(5.04,Math.max(-5.04,x));y=Math.min(2.84,Math.max(-2.84,y));
+ if(Math.abs(x)<1.50&&Math.abs(y)<.54)y=y<0?-.54:.54;
+ pos={x,y};draw();
+}
+function move(e){
+ const bounds=canvas.getBoundingClientRect();
+ relocate(((e.clientX-bounds.left)/bounds.width*1000-C.x)/unit,
+          (C.y-(e.clientY-bounds.top)/bounds.height*580)/unit);
+}
+canvas.addEventListener('pointerdown',e=>{dragging=true;canvas.setPointerCapture(e.pointerId);move(e);});
+canvas.addEventListener('pointermove',e=>{if(dragging)move(e);});
+for(const evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evt,()=>{dragging=false;});
+canvas.addEventListener('keydown',e=>{
+ const directions={ArrowLeft:[-.13,0],ArrowRight:[.13,0],ArrowUp:[0,.13],ArrowDown:[0,-.13]};
+ if(e.key in directions){e.preventDefault();const [x,y]=directions[e.key];relocate(pos.x+x,pos.y+y);}
+});
+document.querySelector('#far').addEventListener('click',()=>{seen.delete('Α′');relocate(4.15,0);});
+document.querySelector('#flip').addEventListener('click',()=>{
+ polarity*=-1;seen.clear();draw();
+ feedback.textContent='Οι πόλοι άλλαξαν. Στο ίδιο σημείο γύρισε και η φορά της βελόνας.';
+});
+document.querySelector('#lines').addEventListener('click',e=>{
+ showLines=!showLines;e.currentTarget.setAttribute('aria-pressed',String(showLines));draw();
+});
+document.querySelector('#reset').addEventListener('click',()=>{
+ polarity=1;seen.clear();showLines=true;pos={...initial};
+ document.querySelector('#lines').setAttribute('aria-pressed','true');feedback.textContent='Σύρε την πυξίδα σε ένα σημείο.';draw();
+});
+draw();
+</script></body></html>
